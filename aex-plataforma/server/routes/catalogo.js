@@ -6,9 +6,12 @@ const router  = express.Router();
 const BASE_URL = process.env.BASE_URL || 'https://pedidos.aexautomotive.com.br';
 
 function autenticar(req, res, next) {
-  const chave   = req.headers['x-api-key'] || '';
+  const chave    = req.headers['x-api-key'] || '';
   const esperada = process.env.CATALOGO_API_KEY || '';
-  if (!esperada || !crypto.timingSafeEqual(Buffer.from(chave), Buffer.from(esperada))) {
+  if (!esperada) return res.status(401).json({ error: 'API key inválida ou ausente.' });
+  const h1 = crypto.createHash('sha256').update(chave).digest();
+  const h2 = crypto.createHash('sha256').update(esperada).digest();
+  if (!crypto.timingSafeEqual(h1, h2)) {
     return res.status(401).json({ error: 'API key inválida ou ausente.' });
   }
   next();
