@@ -3,8 +3,6 @@ const crypto  = require('crypto');
 const pool    = require('../db');
 const router  = express.Router();
 
-const BASE_URL = process.env.BASE_URL || 'https://pedidos.aexautomotive.com.br';
-
 function autenticar(req, res, next) {
   const chave    = req.headers['x-api-key'] || '';
   const esperada = process.env.CATALOGO_API_KEY || '';
@@ -21,7 +19,7 @@ function autenticar(req, res, next) {
 router.get('/', autenticar, async (req, res) => {
   try {
     const r = await pool.query(
-      `SELECT codigo, nome, descricao, foto
+      `SELECT codigo, nome, veiculos, imagem
        FROM produtos
        WHERE ativo = true
        ORDER BY id ASC`
@@ -30,8 +28,8 @@ router.get('/', autenticar, async (req, res) => {
     const produtos = r.rows.map(p => ({
       codigo:    p.codigo,
       nome:      p.nome,
-      descricao: p.descricao || '',
-      foto:      p.foto ? `${BASE_URL}/img/${p.foto}` : null,
+      descricao: p.veiculos || '',
+      foto:      p.imagem || null,
     }));
 
     res.json({ total: produtos.length, produtos });
