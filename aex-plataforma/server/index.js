@@ -37,6 +37,7 @@ app.use('/api/products', require('./routes/products'));
 app.use('/api/orders',   require('./routes/orders'));
 app.use('/api/clients',  require('./routes/clients'));
 app.use('/api/admin',    require('./routes/admin'));
+app.use('/api/catalogo', require('./routes/catalogo'));
 
 // ── Imagens de produto (servidas localmente) ──────────────────────────────────
 app.get('/img/:filename', (req, res) => {
