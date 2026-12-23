@@ -227,12 +227,12 @@
 
   <!-- Hero -->
   <section class="hero" id="hero-section">
-    <h1>Compressores <span>AEX</span></h1>
-    <p>Catálogo completo para revendas e distribuidores. Acesse com sua conta para fazer pedidos.</p>
+    <h1>Catálogo <span>AEX</span></h1>
+    <p>Compressores e componentes de ar-condicionado automotivo para revendas e distribuidores. Acesse com sua conta para fazer pedidos.</p>
     <div class="hero-stats">
-      <div class="hero-stat"><strong id="total-count">+80</strong><span>Modelos</span></div>
+      <div class="hero-stat"><strong id="total-count">+80</strong><span>Produtos</span></div>
       <div class="hero-stat"><strong>120 dias</strong><span>de garantia</span></div>
-      <div class="hero-stat"><strong>Óleo</strong><span>incluso</span></div>
+      <div class="hero-stat"><strong>Linha</strong><span>completa</span></div>
     </div>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
       <a href="/login" class="btn btn-primary" id="btn-cad-hero">Solicitar acesso</a>
@@ -255,7 +255,12 @@
   <div class="catalog-layout">
     <!-- Sidebar categorias (desktop) -->
     <aside class="cat-sidebar">
-      <span class="cat-sidebar-title">Categorias</span>
+      <div id="cat-group-side" hidden>
+        <span class="cat-sidebar-title">Categorias</span>
+        <div id="cat-list-side"></div>
+      </div>
+      <div class="line-group">
+      <span class="cat-sidebar-title">Linhas</span>
       <button class="filter-btn active" data-filter="todas" onclick="setFilter('todas')">Todas</button>
       <button class="filter-btn" data-filter="leve" onclick="setFilter('leve')">Linha Leve</button>
       <button class="filter-btn" data-filter="pesada" onclick="setFilter('pesada')">Linha Pesada</button>
@@ -264,12 +269,14 @@
       <button class="filter-btn" data-filter="aerea" onclick="setFilter('aerea')">Aérea</button>
       <button class="filter-btn" data-filter="eletrica" onclick="setFilter('eletrica')">Elétrica/Híbrida</button>
       <button class="filter-btn" data-filter="premium" onclick="setFilter('premium')">Premium</button>
+      </div>
     </aside>
 
     <div class="catalog-main">
       <!-- Filtros mobile (horizontal) -->
       <div class="filters-wrap">
-        <div class="filters" id="filters">
+        <div class="filters" id="cat-list-mobile" hidden></div>
+        <div class="filters line-group" id="filters">
           <button class="filter-btn active" data-filter="todas" onclick="setFilter('todas')">Todas</button>
           <button class="filter-btn" data-filter="leve" onclick="setFilter('leve')">Linha Leve</button>
           <button class="filter-btn" data-filter="pesada" onclick="setFilter('pesada')">Linha Pesada</button>
@@ -376,6 +383,7 @@
   <script>
     let produtos = [];
     let activeFilter = 'todas';
+    let activeCategory = 'todas';
     let session = null;
     let currentProd = null;
     let cart = (() => { try { return JSON.parse(localStorage.getItem('aex_cart') || '[]'); } catch { return []; } })();
@@ -606,9 +614,39 @@
 
     function setFilter(f) {
       activeFilter = f;
-      document.querySelectorAll('.filter-btn').forEach(b =>
+      document.querySelectorAll('.filter-btn[data-filter]').forEach(b =>
         b.classList.toggle('active', b.dataset.filter === f)
       );
+      renderGrid();
+    }
+
+    function catOf(p) { return p.categoria || 'Compressores'; }
+
+    function renderCategoryFilters() {
+      const counts = new Map();
+      produtos.forEach(p => counts.set(catOf(p), (counts.get(catOf(p)) || 0) + 1));
+      const cats = [...counts.keys()].sort((a, b) =>
+        (b === 'Compressores') - (a === 'Compressores') || a.localeCompare(b, 'pt'));
+      const multi = cats.length > 1;
+      if (activeCategory !== 'todas' && !counts.has(activeCategory)) activeCategory = 'todas';
+      document.getElementById('cat-group-side').hidden = !multi;
+      document.getElementById('cat-list-mobile').hidden = !multi;
+      document.querySelectorAll('.line-group').forEach(g =>
+        g.style.display = (multi && activeCategory !== 'Compressores') ? 'none' : '');
+      if (!multi) return;
+      const html = [['todas', 'Todas', produtos.length], ...cats.map(c => [c, c, counts.get(c)])]
+        .map(([v, l, n]) => `<button class="filter-btn${activeCategory === v ? ' active' : ''}" data-cat="${esc(v)}" onclick="setCategory(this.dataset.cat)">${esc(l)} <small style="opacity:.55">${n}</small></button>`)
+        .join('');
+      document.getElementById('cat-list-side').innerHTML = html;
+      document.getElementById('cat-list-mobile').innerHTML = html;
+    }
+
+    function setCategory(c) {
+      activeCategory = c;
+      activeFilter = 'todas';
+      document.querySelectorAll('.filter-btn[data-filter]').forEach(b =>
+        b.classList.toggle('active', b.dataset.filter === 'todas'));
+      renderCategoryFilters();
       renderGrid();
     }
 
@@ -667,10 +705,13 @@
       document.getElementById('comprados-recentemente').classList.add('visible');
     }
 
+    const normTxt = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
     function matchFilter(p) {
+      if (activeCategory !== 'todas' && catOf(p) !== activeCategory) return false;
       if (activeFilter === 'todas') return true;
       const linhas = typeof p.linhas === 'string' ? JSON.parse(p.linhas || '[]') : (p.linhas || []);
-      return linhas.includes(activeFilter) || p.linha === activeFilter;
+      return [...linhas, p.linha].some(l => normTxt(l).includes(activeFilter));
     }
 
     function renderGrid() {
@@ -851,6 +892,7 @@
       updateNav();
       updateCartFab();
       document.getElementById('total-count').textContent = '+' + produtos.length;
+      renderCategoryFilters();
       renderGrid();
       renderLancamentos(produtos);
       if (me?.status === 'aprovado' && me?.tipo !== 'admin') {

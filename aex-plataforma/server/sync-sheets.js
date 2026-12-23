@@ -87,9 +87,16 @@ async function syncProdutos() {
   let inseridos = 0, atualizados = 0, erros = 0;
 
   try {
+    await client.query(`ALTER TABLE produtos ADD COLUMN IF NOT EXISTS categoria VARCHAR(40) DEFAULT 'Compressores'`);
+    await client.query(`ALTER TABLE produtos ADD COLUMN IF NOT EXISTS observacoes TEXT`);
+
     for (const row of rows) {
       try {
-        const { principal, todas } = parseLinha(row['Linha'] || '');
+        const categoria = (row['Categoria'] || 'Compressores').trim().slice(0, 40);
+        const ehCompressor = categoria.toLowerCase() === 'compressores';
+        const { principal, todas } = ehCompressor
+          ? parseLinha(row['Linha'] || '')
+          : { principal: categoria.slice(0, 20), todas: [categoria.slice(0, 20)] };
         const codigo = row['Código'];
         const partNum = row['Cod. Interno'] || row['Part-number'] || null;
         const imagem = partNum
@@ -98,8 +105,9 @@ async function syncProdutos() {
         await client.query(`
           INSERT INTO produtos
             (codigo, nome, linha, linhas, preco, ipi, marca, part_number,
-             veiculos, tipo_oleo, gas, tensao, codigo_oem, polia, modelo_compressor, imagem, ativo)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,true)
+             veiculos, tipo_oleo, gas, tensao, codigo_oem, polia, modelo_compressor, imagem,
+             categoria, observacoes, ativo)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,true)
           ON CONFLICT (codigo) DO UPDATE SET
             nome              = EXCLUDED.nome,
             linha             = EXCLUDED.linha,
@@ -115,7 +123,9 @@ async function syncProdutos() {
             codigo_oem        = EXCLUDED.codigo_oem,
             polia             = EXCLUDED.polia,
             modelo_compressor = EXCLUDED.modelo_compressor,
-            imagem            = EXCLUDED.imagem
+            imagem            = EXCLUDED.imagem,
+            categoria         = EXCLUDED.categoria,
+            observacoes       = EXCLUDED.observacoes
         `, [
           codigo,
           row['Descrição'],
@@ -126,13 +136,15 @@ async function syncProdutos() {
           row['Marca'] || 'AEX AUTOMOTIVE AIR',
           row['Cod. Interno'] || row['Part-number'] || null,
           row['Veículos'] || null,
-          row['Óleo'] || 'PAG 46',
-          row['Gás'] || 'R134a',
-          row['Voltagem'] || '12v',
+          row['Óleo'] || (ehCompressor ? 'PAG 46' : null),
+          row['Gás'] || (ehCompressor ? 'R134a' : null),
+          row['Voltagem'] || (ehCompressor ? '12v' : null),
           row['Código OEM'] || null,
           row['Polia'] || null,
           row['Modelo'] || null,
           imagem,
+          categoria,
+          row['Especificações'] || null,
         ]);
         // check if it was insert or update
         inseridos++;
