@@ -1287,7 +1287,8 @@ async function loadApiProducts(){
     const rows=await r.json();
     if(!Array.isArray(rows)) return;
     const known=new Set(buildDefaults().map(p=>p.code));
-    const fresh=rows.filter(x=>x.part_number&&!known.has('AEX-'+String(x.part_number).trim()));
+    const SAFE_PN=/^[A-Za-z0-9._-]+$/;
+    const fresh=rows.filter(x=>x.part_number&&SAFE_PN.test(String(x.part_number).trim())&&!known.has('AEX-'+String(x.part_number).trim()));
     apiProducts=await Promise.all(fresh.map(toSiteProduct));
   }catch(e){ console.warn('[AEX] produtos da planilha indisponíveis:',e); }
 }
@@ -1765,8 +1766,8 @@ function renderGrid(){
     const cover=_imgs[_cidx]||'';
     const hasImages=_imgs.length>0;
     return `
-    <div class="card reveal-on-scroll" onclick="openModal('${escHtml(p.id)}')">
-      <div class="card-img${hasImages?' has-gallery':''}" ${hasImages?`onclick="openProductGallery('${escHtml(p.id)}',${_cidx});event.stopPropagation();"`:''}>
+    <div class="card reveal-on-scroll" data-id="${escHtml(p.id)}" onclick="openModal(this.dataset.id)">
+      <div class="card-img${hasImages?' has-gallery':''}" ${hasImages?`data-id="${escHtml(p.id)}" onclick="openProductGallery(this.dataset.id,${_cidx});event.stopPropagation();"`:''}>
         ${cover?`<img src="${escHtml(cover)}" alt="${escHtml(p.code)}" loading="lazy">`:`<div class="card-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="3" width="20" height="14" rx="2"/><circle cx="8" cy="13" r="2"/><path d="M22 13h-2M2 13h2M12 3v2M12 17v4M9 21h6"/></svg><span class="card-ph-lbl">Foto em breve</span></div>`}
         <span class="line-badge">${badgeLabel(p)}</span>
       </div>
@@ -1864,7 +1865,7 @@ function renderGallery(idx){
   const altCode=window._galleryProd?window._galleryProd.code:'';
   const prodId=window._galleryProd?window._galleryProd.id:'';
   document.getElementById('modalImg').innerHTML=`
-    <div style="position:relative;width:100%;height:100%;background:#111;" onclick="openProductGallery('${escHtml(prodId)}',${idx});event.stopPropagation();">
+    <div style="position:relative;width:100%;height:100%;background:#111;" data-id="${escHtml(prodId)}" onclick="openProductGallery(this.dataset.id,${idx});event.stopPropagation();">
       <img src="${escHtml(img)}" alt="${escHtml(altCode)}"
         style="width:100%;height:100%;object-fit:contain;display:block;">
       ${total>1?`
@@ -2142,7 +2143,7 @@ function deleteProduct(id){
 function renderAdminList(){
   const list=document.getElementById('adminList');
   if(!products.length){ list.innerHTML='<div style="text-align:center;padding:24px;color:var(--gray2);font-size:13px">Nenhum produto</div>'; return; }
-  list.innerHTML=products.map(p=>`<div class="ali"><div class="ali-info"><div class="ali-code">${escHtml(p.code)}</div><div class="ali-name">${escHtml(p.name)} · ${(LINE_LABELS[p.line]??escHtml(p.line))}</div></div><div class="ali-actions"><button class="btn-s" style="padding:4px 10px;font-size:10px" onclick="editProduct('${escHtml(p.id)}')">Editar</button><button class="btn-d" onclick="deleteProduct('${escHtml(p.id)}')">✕</button></div></div>`).join('');
+  list.innerHTML=products.map(p=>`<div class="ali"><div class="ali-info"><div class="ali-code">${escHtml(p.code)}</div><div class="ali-name">${escHtml(p.name)} · ${(LINE_LABELS[p.line]??escHtml(p.line))}</div></div><div class="ali-actions"><button class="btn-s" style="padding:4px 10px;font-size:10px" data-id="${escHtml(p.id)}" onclick="editProduct(this.dataset.id)">Editar</button><button class="btn-d" data-id="${escHtml(p.id)}" onclick="deleteProduct(this.dataset.id)">✕</button></div></div>`).join('');
 }
 
 let pendingImgs=[];
