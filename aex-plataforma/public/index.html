@@ -412,7 +412,7 @@
       if (!m) return stored.map(u => proxyImg(u)).filter(Boolean);
       const code = m[1].toUpperCase();
       const urls = [];
-      for (let i = 1; i <= 6; i++) urls.push(`/img/${code}-${String(i).padStart(2,'0')}.png`);
+      for (let i = 1; i <= 10; i++) urls.push(`/img/${code}-${String(i).padStart(2,'0')}.png`);
       return urls;
     }
 

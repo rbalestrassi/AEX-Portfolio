@@ -1262,8 +1262,8 @@ function mergeApiProducts(arr){
   return (Array.isArray(arr)?arr:[]).concat(apiProducts.filter(p=>!known.has(p.code)));
 }
 function probeImages(pn){
-  const url=i=>`assets/produtos/AEX-${pn}-0${i}.png`;
-  return Promise.all(Array.from({length:8},(_,i)=>new Promise(res=>{
+  const url=i=>`assets/produtos/AEX-${pn}-${String(i).padStart(2,'0')}.png`;
+  return Promise.all(Array.from({length:10},(_,i)=>new Promise(res=>{
     const im=new Image(); im.onload=()=>res(true); im.onerror=()=>res(false); im.src=url(i+1);
   }))).then(ok=>{ const out=[]; for(let i=0;i<ok.length&&ok[i];i++) out.push(url(i+1)); return out; });
 }
